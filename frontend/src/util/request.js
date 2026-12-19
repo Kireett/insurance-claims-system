@@ -7,7 +7,8 @@ let baseUrl="http://127.0.0.1:8000/";
 const httpService = axios.create({
     baseURL:baseUrl,
     // 请求超时时间
-    timeout: 3000 // 需自定义
+    timeout: 3000, // 需自定义
+    withCredentials: true // 携带 Django Session Cookie，供后端识别登录态
 });
 
 //添加请求和响应拦截器

@@ -4,6 +4,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.core.management.base import BaseCommand
+from django.contrib.auth.hashers import make_password
 from django.utils import timezone
 
 from user.models import Claim, Insurance, Policy, PolicyHolder, SysUser
@@ -16,12 +17,17 @@ class Command(BaseCommand):
         now = timezone.now()
         admin, _ = SysUser.objects.update_or_create(
             username="admin",
-            defaults=dict(password="Admin@123456", is_admin=True, phonenumber="13800000001",
+            defaults=dict(password=make_password("Admin@123456"), is_admin=True, role=SysUser.ROLE_ADMIN, phonenumber="13800000001",
                           policyholder_name="演示管理员", policyholder_email="admin@demo.local"),
+        )
+        adjuster, _ = SysUser.objects.update_or_create(
+            username="adjuster",
+            defaults=dict(password=make_password("Adjuster@123456"), is_admin=False, role=SysUser.ROLE_ADJUSTER,
+                          phonenumber="13800000003", policyholder_name="演示理赔员", policyholder_email="adjuster@demo.local"),
         )
         demo, _ = SysUser.objects.update_or_create(
             username="demo",
-            defaults=dict(password="Demo@123456", is_admin=False, phonenumber="13800000002",
+            defaults=dict(password=make_password("Demo@123456"), is_admin=False, role=SysUser.ROLE_POLICYHOLDER, phonenumber="13800000002",
                           policyholder_name="演示用户", policyholder_id_number="DEMO-ID-0001",
                           policyholder_email="demo@demo.local"),
         )
@@ -87,3 +93,4 @@ class Command(BaseCommand):
             % (SysUser.objects.count(), Insurance.objects.count(), Policy.objects.count(), Claim.objects.count())
         ))
         self.stdout.write("Admin: admin / Admin@123456 ; user: demo / Demo@123456 (local demo only)")
+        self.stdout.write("Adjuster: adjuster / Adjuster@123456 (local demo only)")

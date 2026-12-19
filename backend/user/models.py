@@ -6,12 +6,27 @@ from django.utils import timezone
 
 
 # Create your models here.
+def default_policy_end_date():
+    """Default policy expiry is computed per record instead of frozen at import time."""
+    return timezone.localdate() + timedelta(days=365)
+
+
 class SysUser(models.Model):
+    ROLE_POLICYHOLDER = "policyholder"
+    ROLE_ADJUSTER = "adjuster"
+    ROLE_ADMIN = "admin"
+    ROLE_CHOICES = [
+        (ROLE_POLICYHOLDER, "投保人/普通用户"),
+        (ROLE_ADJUSTER, "理赔员"),
+        (ROLE_ADMIN, "管理员"),
+    ]
+
     id = models.AutoField(primary_key=True)
     username = models.CharField(max_length=100, unique=True, verbose_name="用户名")
     password = models.CharField(max_length=100, verbose_name="密码")
     phonenumber = models.CharField(max_length=11, null=True, verbose_name="手机号码")
     is_admin = models.BooleanField(default=False, verbose_name="是否为管理员")
+    role = models.CharField(max_length=20, choices=ROLE_CHOICES, default=ROLE_POLICYHOLDER, verbose_name="角色")
     policyholder_name = models.CharField(max_length=100, null=True, verbose_name="投保人姓名")
     policyholder_id_number = models.CharField(max_length=18, null=True, verbose_name="投保人身份证号")
     policyholder_email = models.EmailField(null=True, verbose_name="投保人邮箱")
@@ -23,7 +38,9 @@ class SysUser(models.Model):
 class SysUserSerializer(serializers.ModelSerializer):
     class Meta:
         model = SysUser
-        fields = '__all__'
+        fields = ['id', 'username', 'phonenumber', 'is_admin', 'role', 'policyholder_name',
+                  'policyholder_id_number', 'policyholder_email']
+        read_only_fields = fields
 
 
 class Insurance(models.Model):
@@ -116,7 +133,7 @@ class Policy(models.Model):
     insurance = models.ForeignKey('Insurance', on_delete=models.CASCADE, verbose_name="保险")
     policy_holder = models.ForeignKey('PolicyHolder', on_delete=models.CASCADE, verbose_name="投保人")
     start_date = models.DateField(default=timezone.now, verbose_name="保单生效日期")
-    end_date = models.DateField(default=timezone.now() + timedelta(days=365), verbose_name="保单失效日期")
+    end_date = models.DateField(default=default_policy_end_date, verbose_name="保单失效日期")
     premium = models.DecimalField(max_digits=10, decimal_places=2, verbose_name="实际保费")
     status = models.CharField(
         max_length=20,
@@ -168,7 +185,8 @@ class Claim(models.Model):
             ('under_review', '审核中'),
             ('approved', '已通过'),
             ('rejected', '已拒绝'),
-            ('paid', '已赔付')
+            ('paid', '已赔付'),
+            ('cancelled', '已取消')
         ],
         default='submitted',
         verbose_name="理赔状态"
@@ -187,6 +205,26 @@ class Claim(models.Model):
     class Meta:
         db_table = "claim"
         ordering = ['-submitted_at']
+
+
+class AuditLog(models.Model):
+    """关键业务操作留痕：谁、在什么时候、对哪条数据做了什么。"""
+
+    actor = models.ForeignKey(SysUser, null=True, blank=True, on_delete=models.SET_NULL, related_name="audit_logs", verbose_name="操作人")
+    actor_name = models.CharField(max_length=100, blank=True, default="", verbose_name="操作人账号快照")
+    actor_role = models.CharField(max_length=20, blank=True, default="", verbose_name="操作时角色")
+    action = models.CharField(max_length=50, db_index=True, verbose_name="操作类型")
+    target_type = models.CharField(max_length=50, blank=True, default="", verbose_name="对象类型")
+    target_id = models.CharField(max_length=100, blank=True, default="", verbose_name="对象编号")
+    detail = models.JSONField(default=dict, blank=True, verbose_name="变更摘要")
+    ip_address = models.GenericIPAddressField(null=True, blank=True, verbose_name="来源IP")
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True, verbose_name="操作时间")
+
+    class Meta:
+        db_table = "audit_log"
+        ordering = ['-created_at', '-id']
+        verbose_name = "操作日志"
+        verbose_name_plural = "操作日志"
 
 
 class ClaimSerializer(serializers.ModelSerializer):

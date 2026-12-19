@@ -3,7 +3,7 @@ from django.urls import path
 from user.views import LoginView, PolicyHolderCreateView, UserPolicyListView, CancelPolicyView, PaymentCreateView, \
     VerificationCodeView, VerifyCodeView, ClaimCreateView, ClaimUploadView, ClaimListView, CancelClaimView, UserSearchView,  \
     UserDeleteView, PolicyDeleteView, PolicySearchView, ClaimSearchView, ClaimApproveView, ClaimRejectView, PaymentCancelView, \
-    PolicyRenewView, PolicyUpdateView
+    PolicyRenewView, PolicyUpdateView, LogoutView, ClaimStartReviewView, ClaimPayView, AuditLogListView
 
 
 urlpatterns = [
@@ -28,4 +28,8 @@ urlpatterns = [
     path('claim/list/', ClaimSearchView.as_view(), name='claim-search'),
     path('claim/approve/<int:claim_id>/', ClaimApproveView.as_view(), name='claim-approve'),
     path('claim/reject/<int:claim_id>/', ClaimRejectView.as_view(), name='claim-reject'),
+    path('claim/start-review/<int:claim_id>/', ClaimStartReviewView.as_view(), name='claim-start-review'),
+    path('claim/pay/<int:claim_id>/', ClaimPayView.as_view(), name='claim-pay'),
+    path('logout', LogoutView.as_view(), name='logout'),
+    path('audit-logs/', AuditLogListView.as_view(), name='audit-logs'),
 ]

@@ -42,7 +42,7 @@
         >
       </el-form-item>
 
-      <el-checkbox v-model="loginForm.rememberMe" style="margin:0px 0px 25px 0px;">记住密码</el-checkbox>
+        <el-checkbox v-model="loginForm.rememberMe" style="margin:0px 0px 25px 0px;">记住用户名</el-checkbox>
       <el-form-item style="width:100%;">
         <el-button
                 size="large"
@@ -272,7 +272,10 @@
           }
 
           // 验证码正确，继续登录流程
-          let result = await requestUtil.post("user/login?" + qs.stringify(loginForm.value))
+          let result = await requestUtil.post("user/login", qs.stringify({
+            username: loginForm.value.username,
+            password: loginForm.value.password
+          }))
           let data = result.data
           if (data.code === 200) {
             ElMessage.success(data.info)
@@ -290,7 +293,7 @@
               Cookies.remove("rememberMe");
             }
             // 判断用户是否为管理员
-            if (data.user.is_admin) {
+            if (data.user.is_admin || data.user.role === 'adjuster') {
               router.replace("/admin") // 假设管理员页面路径为 /admin
             } else {
               router.replace("/")

@@ -40,7 +40,8 @@
             </el-form-item>
             <el-form-item label="证明材料">
                 <el-upload
-                        action=" http://127.0.0.1:8000/user/claim/upload"
+                        action="http://127.0.0.1:8000/user/claim/upload"
+                        :with-credentials="true"
                         multiple
                         :limit="5"
                         :on-exceed="handleExceed"
